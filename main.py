@@ -376,21 +376,38 @@ def classify(t, v):
 
 
 
+def validate(t_raw, v_raw):
+    """Parse and validate one raw series -> (t, v) float lists, or None.
+
+    A series is usable only when both sides have matching length >= 4,
+    every entry coerces to a finite float, every value is > 0, and the
+    timestamps are finite, strictly increasing, and span > 0 time.
+    Anything else is malformed input, not a classifiable signal.
+    """
+    if len(t_raw) < 4 or len(t_raw) != len(v_raw):
+        return None
+    try:
+        t = [float(x) for x in t_raw]
+        v = [float(x) for x in v_raw]
+    except (TypeError, ValueError):
+        return None
+    if not all(math.isfinite(x) for x in t) or not all(math.isfinite(x) for x in v):
+        return None
+    if any(vv <= 0 for vv in v):
+        return None
+    if any(t[i] <= t[i - 1] for i in range(1, len(t))):
+        return None
+    if t[-1] - t[0] <= 0:
+        return None
+    return t, v
+
+
 def solve_one(data):
     """Classify one case dict -> (label, onset_time or None)."""
-    t = data.get('timestamps') or []
-    v = data.get('values') or []
-    if len(t) < 4 or len(t) != len(v):
+    parsed = validate(data.get('timestamps') or [], data.get('values') or [])
+    if parsed is None:
         return 'insufficient_data', None
-    try:
-        t = [float(x) for x in t]
-        v = [float(x) for x in v]
-    except (TypeError, ValueError):
-        return 'insufficient_data', None
-    if not all(math.isfinite(x) for x in t) or not all(math.isfinite(x) for x in v):
-        return 'insufficient_data', None
-    if any(vv <= 0 for vv in v):
-        return 'insufficient_data', None
+    t, v = parsed
     label, onset, _info = classify(t, v)
     if onset is not None:
         # onset must lie within the inclusive input time range

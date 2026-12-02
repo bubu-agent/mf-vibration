@@ -101,3 +101,4 @@ full-segment scans.
   readings in 3 days — the real generator samples densely around onsets.
 - dev-1's rise is log-linear, not value-linear — rise shapes are built in
   log space.
+- Revision (2026-12-02): input guards extracted into validate() — malformed series (non-finite/non-positive values, non-monotonic or zero-span timestamps) now route to insufficient_data before classify(); valid-input behavior unchanged, scorer still 100/100 (8/8), output byte-identical across runs.
